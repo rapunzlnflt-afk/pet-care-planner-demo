@@ -29,7 +29,7 @@
   <link rel="canonical" href="https://cleartrackapps.com/pet-care-planner-demo/">
   <link rel="manifest" href="./manifest.json">
   <meta name="theme-color" content="#5B5BD6">
-                          <meta name="app-version" content="3.24.0">
+                          <meta name="app-version" content="3.25.0">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Pawfolio">
@@ -246,6 +246,17 @@
     #pf-dose-sheet input[type="time"] { display: block; width: 100%; box-sizing: border-box; margin-top: 6px; padding: 12px; font-size: 18px; border: 1px solid #d1d5db; border-radius: 12px; background: #fff; color: #1f2937; }
     #pf-dose-sheet .pf-dose-err { margin: 8px 0 0; font-size: 14px; color: #b91c1c; }
     #pf-dose-sheet .pf-dose-err:empty { display: none; }
+    /* Mirrors app v3.56.0: dose history */
+    #pf-dose-sheet .pf-hist-list { margin-top: 6px; }
+    #pf-dose-sheet .pf-hist-day { font-size: 13px; font-weight: 700; color: #4b5563; text-transform: uppercase; letter-spacing: 0.04em; margin: 16px 0 4px; }
+    #pf-dose-sheet .pf-hist-row { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-top: 1px solid #e5e7eb; }
+    #pf-dose-sheet .pf-hist-day + .pf-hist-row { border-top: none; }
+    #pf-dose-sheet .pf-hist-tag { flex: 0 0 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; }
+    #pf-dose-sheet .pf-hist-given { background: #dcfce7; color: #166534; }
+    #pf-dose-sheet .pf-hist-skipped { background: #f3f4f6; color: #4b5563; }
+    #pf-dose-sheet .pf-hist-missed { background: #fef3c7; color: #92400e; }
+    #pf-dose-sheet .pf-hist-text { font-size: 15px; color: #1f2937; line-height: 1.35; overflow-wrap: anywhere; }
+    #pf-dose-sheet .pf-hist-due { display: block; font-size: 13px; color: #6b7280; }
     /* v3.15.0 (mirrors app v3.36.0): doses-due popup and Refilled sheet */
     #pf-dose-sheet .pf-due-card { max-height: 88vh; overflow-y: auto; }
     #pf-dose-sheet .pf-due-row { margin-top: 14px; padding: 12px; border: 1px solid #e5e7eb; border-radius: 12px; }
@@ -3377,8 +3388,42 @@ body.pf-ho-lock{overflow:hidden;}
     const lastTaken = st.events.find(e => e.status === 'taken');
     if(lastTaken) html += `<p class="font-body text-xs text-secondary" style="margin-top:6px;">Last given${lastTaken.by ? ' by ' + esc(lastTaken.by) : ''} ${when(lastTaken.taken)}</p>`;
     if(changeable(st)) html += `<button type="button" class="pf-dose-early" style="display:block;" onclick="pfDoseChangeTime(${m.__id})">Change time given</button>`;
+    if(st.events.some(e => e.status !== 'pending')) html += `<button type="button" class="pf-dose-early" style="display:block;" onclick="pfDoseHistory(${m.__id})">${medIsSupplement(m) ? 'Serving' : 'Dose'} history</button>`;
     return html + '</div>';
   }
+
+  // ---- mirrors app v3.56.0: Dose history ----
+  function histDay(d) {
+    const a = new Date(); a.setHours(0,0,0,0);
+    const b = new Date(d); b.setHours(0,0,0,0);
+    const diff = Math.round((b - a) / 86400000);
+    return diff === 0 ? 'Today' : diff === -1 ? 'Yesterday' : d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+  }
+  window.pfDoseHistory = id => {
+    const m = medById(id); const st = m && ensure(m);
+    if(!st) return;
+    const noun = medIsSupplement(m) ? 'serving' : 'dose';
+    const all = st.events.filter(e => e.status !== 'pending').slice().sort((a, b) => b.due - a.due);
+    let html = '', day = '';
+    all.forEach(e => {
+      const dw = histDay(e.due);
+      if(dw !== day) { day = dw; html += `<p class="pf-hist-day">${esc(dw)}</p>`; }
+      const cls = e.status === 'taken' ? 'given' : e.status === 'skipped' ? 'skipped' : 'missed';
+      const line = cls === 'given' ? 'Given ' + (histDay(e.taken) === dw ? clock(e.taken) : when(e.taken)) + (e.by ? ' by ' + esc(e.by) : '')
+                 : cls === 'skipped' ? 'Skipped' : 'Not recorded';
+      html += `<div class="pf-hist-row"><span class="pf-hist-tag pf-hist-${cls}">${cls === 'given' ? '\u2713' : cls === 'skipped' ? '\u2013' : '!'}</span>` +
+              `<span class="pf-hist-text">${line}<span class="pf-hist-due">Due ${clock(e.due)}</span></span></div>`;
+    });
+    const given = all.filter(e => e.status === 'taken').length, skipped = all.filter(e => e.status === 'skipped').length, missed = all.length - given - skipped;
+    let since = all.length ? histDay(all[all.length - 1].due) : '';
+    if(/^(Today|Yesterday)$/.test(since)) since = since.toLowerCase();
+    openSheet(`<h2 id="pf-dose-title">${esc(m.name || 'Medication')}</h2>` +
+      `<p class="pf-dose-pet">${m.petName ? esc(m.petName) + ' \u00b7 ' : ''}${noun === 'serving' ? 'Serving' : 'Dose'} history</p>` +
+      '<div class="pf-hist-list">' + (all.length
+        ? `<p class="pf-dose-muted">Since ${esc(since)}: ${given} given${skipped ? ', ' + skipped + ' skipped' : ''}${missed ? ', ' + missed + ' not recorded' : ''}.</p>` + html
+        : `<p class="pf-dose-muted">No ${noun}s recorded yet.</p>`) + '</div>' +
+      '<button type="button" class="pf-dose-link" data-close>Close</button>', 'pf-due-card');
+  };
 
   // Sample history so the demo opens mid-routine.
   function seedDoses() {
@@ -3395,6 +3440,18 @@ body.pf-ho-lock{overflow:hidden;}
         if(t) taken = t;
       }
       st.events.push({ id: doseSeq++, due: taken, status: 'taken', taken, by: m.demoGivenBy || '' });
+      // Mirrors app v3.56.0: a few days of earlier doses for Dose history.
+      const past = [], start = new Date(taken.getTime() - 5 * 86400000);
+      if(medDoseEvery(m)) {
+        for(let t = taken.getTime() - medDoseEvery(m) * 3600000; t > start.getTime(); t -= medDoseEvery(m) * 3600000) past.unshift(new Date(t));
+      } else {
+        for(let t = nextFixed(m, start); t && t < taken; t = nextFixed(m, t)) past.push(t);
+      }
+      past.reverse().forEach((due, i) => {
+        const kind = i === 4 ? 'skipped' : i === 7 ? 'missed' : 'taken';
+        const t = kind === 'taken' ? new Date(due.getTime() + ((i * 7) % 25) * 60000) : null;
+        st.events.push({ id: doseSeq++, due, status: kind, taken: t, by: kind === 'taken' && i % 3 === 1 ? (m.demoGivenBy || 'Jordan (sitter)') : '' });
+      });
       queue(m, st, medDoseEvery(m) ? nextDue(m, taken) : nextFixed(m, taken));
     });
   }
