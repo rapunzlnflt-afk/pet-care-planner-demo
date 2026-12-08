@@ -29,7 +29,7 @@
   <link rel="canonical" href="https://cleartrackapps.com/pet-care-planner-demo/">
   <link rel="manifest" href="./manifest.json">
   <meta name="theme-color" content="#5B5BD6">
-                          <meta name="app-version" content="3.25.0">
+                          <meta name="app-version" content="3.26.0">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Pawfolio">
@@ -3218,7 +3218,7 @@ body.pf-ho-lock{overflow:hidden;}
     return ov;
   }
   // Shared by "Given at a different time" (a due dose) and "record a missed dose".
-  function timeSheet(m, title, intro, defaultAt, rolling, onSave) {
+  function timeSheet(m, title, intro, defaultAt, rolling, onSave, onBack) {
     const ov = openSheet(
       `<h2 id="pf-dose-title">${title}</h2>` +
       `<p class="pf-dose-pet">${esc(m.name || 'Medication')}${m.petName ? ' \u00b7 ' + esc(m.petName) : ''}</p>` +
@@ -3238,7 +3238,14 @@ body.pf-ho-lock{overflow:hidden;}
       if(msg) { err.textContent = msg; return; }
       closeDoseSheet();
       renderMedications();
+      if(onBack) onBack();
     };
+    // demo v3.26.0 (mirrors app v3.43.6): opened from the "doses due" popup,
+    // Cancel or tapping outside goes back to the popup so the other doses stay.
+    if(onBack) {
+      ov.querySelector('[data-close]').onclick = () => { closeDoseSheet(); onBack(); };
+      ov.addEventListener('click', ev => { if(ev.target === ov) onBack(); });
+    }
   }
   function tooSoon(m, st, at, skip) {
     const prev = st.events.find(x => x !== skip && x.status === 'taken');
@@ -3246,7 +3253,7 @@ body.pf-ho-lock{overflow:hidden;}
     if(prev && at - prev.taken < gapMin(m) * 30000 && !confirm(`That\u2019s only ${agoText(new Date(Date.now() - (at - prev.taken))).replace(' ago', '')} after the previous dose (${when(prev.taken)}). Record it as given anyway?`)) return 'Not recorded.';
     return '';
   }
-  window.pfDoseGivenAt = id => {
+  window.pfDoseGivenAt = (id, onBack) => {
     const m = medById(id); const st = m && ensure(m);
     if(!st || !st.pending) return;
     const due = st.pending.due;
@@ -3255,7 +3262,7 @@ body.pf-ho-lock{overflow:hidden;}
       const bad = tooSoon(m, st, at, null); if(bad) return bad;
       logDose(id, true, at);
       return '';
-    });
+    }, onBack);
   };
   window.pfDoseRecordMissed = id => {
     const m = medById(id); const st = m && ensure(m); const e = recordableMissed(st);
@@ -3307,14 +3314,25 @@ body.pf-ho-lock{overflow:hidden;}
 
   // ---- mirrors app v3.36.0: "doses due" popup when the demo opens ----
   const duePopupSeen = new Set();
-  function maybeDuePopup() {
-    if(document.getElementById('pf-dose-sheet')) return;
+  function dueList() {
     const now = Date.now();
-    const list = getList('medications').filter(m => !m.archived).map(m => ({ m, st: ensure(m) }))
+    return getList('medications').filter(m => !m.archived).map(m => ({ m, st: ensure(m) }))
       .filter(x => x.st && x.st.pending && !heldUntil(x.m, x.st) && x.st.pending.due.getTime() <= now + 15 * 60000)
       .sort((a, b) => a.st.pending.due - b.st.pending.due);
+  }
+  function maybeDuePopup() {
+    if(document.getElementById('pf-dose-sheet')) return;
+    const list = dueList();
     if(!list.length || list.every(x => duePopupSeen.has(x.st.pending.id))) return;
     list.forEach(x => duePopupSeen.add(x.st.pending.id));
+    showDuePopup(list);
+  }
+  function backToPopup() {
+    const again = dueList();
+    if(again.length) showDuePopup(again); else closeDoseSheet();
+  }
+  function showDuePopup(list) {
+    const now = Date.now();
     const anyMed = list.some(x => !medIsSupplement(x.m));
     const rows = list.map((x, i) => {
       const due = x.st.pending.due, late = due.getTime() <= now;
@@ -3343,7 +3361,7 @@ body.pf-ho-lock{overflow:hidden;}
       };
       row.querySelector('[data-g]').onclick = () => go(true);
       row.querySelector('[data-s]').onclick = () => go(false);
-      const at = row.querySelector('[data-at]'); if(at) at.onclick = () => window.pfDoseGivenAt(x.m.__id);
+      const at = row.querySelector('[data-at]'); if(at) at.onclick = () => window.pfDoseGivenAt(x.m.__id, backToPopup);
     });
   }
   setTimeout(maybeDuePopup, 800);
@@ -5685,7 +5703,7 @@ refreshAll();
   // The popup sheet's own HTML, drawn off-screen at Letter width in a frame
   // so its styles can't touch the demo page.
   function makePdf(html){
-    var CSSW = 760;
+    var CSSW = 760, breaks = null;
     var fr = document.createElement('iframe');
     fr.setAttribute('aria-hidden', 'true'); fr.tabIndex = -1;
     fr.style.cssText = 'position:fixed;left:-10000px;top:0;width:' + CSSW + 'px;height:1200px;border:0;visibility:hidden;';
@@ -5707,6 +5725,16 @@ refreshAll();
       d.body.style.margin = '0'; d.body.style.width = CSSW + 'px'; d.body.style.boxSizing = 'border-box'; d.body.style.background = '#fff';
       fr.style.height = Math.max(200, d.body.scrollHeight + 40) + 'px';
       return (d.fonts && d.fonts.ready ? d.fonts.ready : Promise.resolve()).then(function(){
+        // demo v3.26.0 (mirrors app v3.54.1): pages break only in the gap
+        // between two Timeline entries, so an entry is never split.
+        var top = d.body.getBoundingClientRect().top, out = [];
+        var vis = [].filter.call(d.querySelectorAll('ol > li'), function(li){ return li.offsetHeight > 0; });
+        vis.forEach(function(li, i){
+          var b = li.getBoundingClientRect().bottom - top;
+          var next = vis[i + 1] ? vis[i + 1].getBoundingClientRect().top - top : b + 8;
+          out.push((b + next) / 2);
+        });
+        breaks = out.length ? out : null;
         return h2c(d.body, { scale: 2, backgroundColor: '#ffffff', logging: false, windowWidth: CSSW, width: CSSW });
       });
     }).then(function(canvas){
@@ -5718,6 +5746,13 @@ refreshAll();
       var MIN_GAP = Math.round(9 * k);
       function blankRow(data, w){ var ink = 0; for (var x = 0; x < w; x += 3) { var i = x * 4; if (data[i] + data[i+1] + data[i+2] < 600) { if (++ink > 2) return false; } } return true; }
       function findBreak(from, to){
+        if (breaks) {
+          // Last entry gap that fits on this page; an entry taller than the
+          // lower half of a page falls back to the blank-row search.
+          var pick = 0;
+          for (var bi = 0; bi < breaks.length; bi++) { if (breaks[bi] > from && breaks[bi] <= to) pick = breaks[bi]; }
+          if (pick) return pick;
+        }
         var py0 = Math.round(from * k), py1 = Math.round(to * k), w = canvas.width;
         var img = ctx0.getImageData(0, py0, w, py1 - py0).data, run = 0;
         for (var r = py1 - py0 - 1; r >= 0; r--) {
