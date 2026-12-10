@@ -39,6 +39,7 @@ These differentiate the demo from the paid full version:
 - **Given on a dose that just went missed** (demo v3.23.0, mirrors app v3.54.0): Given and Skip buttons carry the dose they were drawn for. If the screen sat open past the 90-minute grace (a locked phone), Given records that missed dose at the tap time, with the same rules and Undo as "It was given - record the time", instead of logging the next dose. Skip leaves it missed; the doses-due popup says "Not recorded in time".
 - **Doses-due popup stays open** (demo v3.26.0, mirrors app v3.43.6): "Given at a different time" from the doses-due popup returns to the popup after Cancel, tapping outside or saving, so the other due doses are still there.
 - **Timeline PDF page breaks** (demo v3.26.0, mirrors app v3.54.1): pages break only in the gap between two Timeline entries, so an entry is never split across pages. An entry taller than half a page falls back to the blank-row search.
+- **Pet Chores** (demo v3.32.0, mirrors app v3.62.0): Pet Chores tab (tagged "Part of Pawfolio Complete") with Today, Activity, Chores and Family, from `chores-core.js` (byte-identical copy of the app's file, do not edit here). Sample household (fictional): Mom (owner), Dad, Ava and Leo, with chores for Bella and Miso and a week of check-offs. Family links are simulated: nothing goes to Supabase, link secrets stay in memory, and Send link shows a demo note instead of the share sheet. **See their page** opens the family link page on top of the demo, using the same rules as the app (check-off only, one tap per check-off, undo your own within 5 minutes, a turned-off link shows "This link was turned off"). Chores are stored under the `DS` prefix (`pawfolioDemo:pawfolioChores`) and reset on refresh; "Start fresh" starts with no chores.
 - **Not mirrored on purpose:** pet time zone (app v3.53.0; demo doses are local and reset on refresh, so there is no saved schedule to travel with), device-limit and renewal wording (app v3.53.1; the demo has no license), and saved-vet archive/reorder (app v3.38.0; the demo has no Veterinarians card on Overview).
 
 ## Files
@@ -48,6 +49,7 @@ These differentiate the demo from the paid full version:
 | `index.html` | The demo page |
 | `icon-192.png`, `icon-512.png` | Paw logo (same as full app) |
 | `intake-crypto.js` | Sitter intake encryption, byte-identical copy of the app's file (do not edit here) |
+| `chores-core.js` | Pet Chores UI and rules, byte-identical copy of the app's file (do not edit here) |
 
 ## Releasing a new demo version
 

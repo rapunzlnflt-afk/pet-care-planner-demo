@@ -29,7 +29,7 @@
   <link rel="canonical" href="https://cleartrackapps.com/pet-care-planner-demo/">
   <link rel="manifest" href="./manifest.json">
   <meta name="theme-color" content="#5B5BD6">
-                          <meta name="app-version" content="3.31.0">
+                          <meta name="app-version" content="3.32.0">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Pawfolio">
@@ -926,6 +926,7 @@ body.pf-ho-lock{overflow:hidden;}
      <button class="sidebar-item" data-tab="timeline">Timeline</button>
      <button class="sidebar-item" data-tab="vaccinations">Vaccinations</button>
      <button class="sidebar-item" data-tab="medications">Medications</button>
+     <button class="sidebar-item" data-tab="pet-chores">Pet Chores</button>
      <button class="sidebar-item" data-tab="weight-tracker">Weight Tracker</button>
      <button class="sidebar-item" data-tab="expenses">Expense Tracker</button>
      <button class="sidebar-item" data-tab="pet-sitter">Pet Sitter Info</button>
@@ -1626,6 +1627,13 @@ body.pf-ho-lock{overflow:hidden;}
       <button type="button" class="med-filter-btn" data-med-filter="supplement" onclick="setMedFilter('supplement')">Supplements</button>
      </div>
      <div id="medications-list" class="space-y-3"></div>
+    </section>
+
+    <!-- PET CHORES TAB (demo v3.32.0, mirrors app v3.62.0; family links simulated) -->
+    <section id="tab-pet-chores" class="tab-content">
+     <h2 class="font-heading text-2xl font-bold text-primary mb-2">Pet Chores</h2>
+     <span class="pf-chores-tag">Part of Pawfolio Complete</span>
+     <div id="pf-chores-root"></div>
     </section>
 
     <!-- WEIGHT TRACKER TAB -->
@@ -8745,6 +8753,144 @@ try {
    this URL makes it fail on the spot instead of reaching the live server. */
 window.PAWFOLIO_INTAKE_FN_URL = 'demo-offline:pawfolio-sitter-inbox';
 </script>
+<script src="chores-core.js"></script>
+<script>
+/* === Demo v3.32.0 (mirrors app v3.62.0) — Pet Chores ===
+   Same owner screen as the app (chores-core.js, byte-identical copy). Pet Chores is
+   part of Pawfolio Complete in the app; the demo shows it so people can try it.
+   Family links are simulated: nothing goes to Supabase. Chores live in demo storage
+   (DS key pawfolioChores) and reset on refresh like all demo data. Link secrets are
+   kept in memory only. "See their page" opens the family link page right here, run
+   against the same chores with the app's rules (check-off only, one tap per
+   check-off, undo your own within 5 minutes, turned-off links stop working). */
+(function(){
+  'use strict';
+  var C = window.PawfolioChores; if(!C) return;
+  var KEY = 'pawfolioChores';
+  var root = document.getElementById('pf-chores-root'); if(!root) return;
+  var tokens = {}, ctrl = null, U = C.util;
+  function readJSON(k, d){ try { var v = JSON.parse(DS.getItem(k) || 'null'); return v == null ? d : v; } catch(e){ return d; } }
+  function pets(){
+    var l = []; try { l = (window.getList ? window.getList('pets') : []) || []; } catch(e){}
+    return l.filter(function(p){ return p && !p.archived && String(p.name || '').trim(); }).map(function(p){ return { id: p.__id, name: String(p.name).trim().slice(0, 40) }; });
+  }
+
+  // Sample household (fictional). Only when the demo seeded Bella and Miso.
+  function seed(){
+    if(window.__demoFresh) return;
+    var ps = pets(), bella = ps.filter(function(p){ return p.id === 1001; })[0], miso = ps.filter(function(p){ return p.id === 1002; })[0];
+    if(!bella || !miso) return;
+    var tz = U.localTz(), today = U.dayIn(tz), now = Date.now();
+    var people = [
+      { id: 'pmom', name: 'Mom', color: '#5B5BD6', owner: true, link: { status: 'none' } },
+      { id: 'pdad', name: 'Dad', color: '#D97706', link: { status: 'on', synced: true }, lastSeen: new Date(now - 2 * 3600000).toISOString() },
+      { id: 'pava', name: 'Ava', color: '#DB2777', link: { status: 'on', synced: true }, lastSeen: new Date(now - 25 * 60000).toISOString() },
+      { id: 'pleo', name: 'Leo', color: '#059669', link: { status: 'on', synced: true }, lastSeen: null }
+    ];
+    var chores = [
+      { id: 'cfeedb', name: 'Feed Bella', icon: '🍽️', petId: 1001, petName: 'Bella', freq: 'daily', slots: [{ label: 'Breakfast', time: '07:00' }, { label: 'Dinner', time: '17:30' }], who: 'pava' },
+      { id: 'cfeedm', name: 'Feed Miso', icon: '🐟', petId: 1002, petName: 'Miso', freq: 'daily', slots: [{ label: 'Morning', time: '07:30' }, { label: 'Evening', time: '18:00' }], who: 'any' },
+      { id: 'clitter', name: 'Clean the litter box', icon: '🧹', petId: 1002, petName: 'Miso', freq: 'daily', slots: [{ label: '', time: '19:00' }], who: 'pleo' },
+      { id: 'cwalk', name: 'Walk Bella', icon: '🐕', petId: 1001, petName: 'Bella', freq: 'daily', slots: [{ label: 'Morning', time: '07:15' }, { label: 'Afternoon', time: '15:30' }], who: 'pdad' },
+      { id: 'cwater', name: 'Fresh water bowls', icon: '💧', petId: 'all', freq: 'daily', slots: [{ label: '', time: '08:00' }], who: 'any' },
+      { id: 'cbrush', name: 'Brush Bella', icon: '🪥', petId: 1001, petName: 'Bella', freq: 'every', everyN: 3, start: U.addDays(today, -6), who: 'pmom' },
+      { id: 'cbeds', name: 'Wash pet beds', icon: '🛏️', petId: 'all', freq: 'weekly', weekday: new Date(U.addDays(today, 2) + 'T12:00:00Z').getUTCDay(), who: 'pmom' }
+    ];
+    var by = { pava: 'Ava', pdad: 'Dad', pleo: 'Leo', pmom: 'Mom' }, rot = ['pava', 'pdad', 'pmom', 'pleo'];
+    var log = [], n = 0, nowMin = new Date().getHours() * 60 + new Date().getMinutes();
+    for(var back = 6; back >= 0; back--){
+      var day = U.addDays(today, -back);
+      chores.forEach(function(c){
+        if(!C.isDue(c, day)) return;
+        var slots = c.freq === 'daily' ? c.slots : [{ time: '10:00' }];
+        slots.forEach(function(s, i){
+          var hm = s.time.split(':'), m = +hm[0] * 60 + +hm[1];
+          if(back === 0 && (m > nowMin - 70 || c.id === 'cwalk' && i === 1)) return;  // leave one overdue today
+          if(back > 0 && (n % 9) === 4){ n++; return; }                                 // a few missed days
+          var who = c.who === 'any' ? rot[n % 4] : (n % 7 === 3 ? rot[(n + 1) % 4] : c.who);
+          var d = new Date(day + 'T00:00:00'); d.setMinutes(m + 3 + (n * 7) % 25);
+          log.push({ id: 'seed' + (n++), choreId: c.id, slot: i, day: day, by: who, name: by[who], at: d.getTime() });
+        });
+      });
+    }
+    tokens = { pdad: U.newToken(), pava: U.newToken(), pleo: U.newToken() };
+    DS.setItem(KEY, JSON.stringify({ v: 1, people: people, chores: chores, log: log, undo: [], shared: true, rev: 2, syncedRev: 2, lastSync: new Date(now).toISOString() }));
+  }
+
+  // "See their page": the family link page, on top of the demo.
+  function preview(p, ctx){
+    var ov = document.createElement('div');
+    ov.className = 'pf-chores-preview';
+    ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', p.name + '\u2019s link page');
+    ov.innerHTML = '<div class="pf-chp-bar"><span><strong>Demo:</strong> the page ' + U.esc(p.name) + '\u2019s link opens</span><button type="button" data-close>Close</button></div>' +
+      '<div class="pf-chp-wrap"><header class="pf-chp-head"><h1></h1><p class="pf-chp-sub"></p><p class="pf-chp-date"></p></header><div class="pf-chp-app"></div></div>';
+    document.body.appendChild(ov); document.body.style.overflow = 'hidden';
+    var app = ov.querySelector('.pf-chp-app'), m = null;
+    function close(){ if(m) m.stop(); ov.remove(); document.body.style.overflow = ''; ctx.refresh(); }
+    ov.querySelector('[data-close]').onclick = close;
+    m = C.mountMember(app, C.simulateMember(ctx, p.id), {
+      navParent: ov,
+      onState: function(st){
+        ov.querySelector('h1').textContent = st.me.label + '\u2019s pet chores';
+        ov.querySelector('.pf-chp-sub').textContent = 'Shared by ' + st.owner + ' from Pawfolio' + (st.pets.length ? ' \u00b7 ' + U.andList(st.pets) : '');
+        ov.querySelector('.pf-chp-date').textContent = new Date().toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
+      },
+      onOff: function(code, owner){
+        ov.querySelector('.pf-chp-head').hidden = true;
+        app.innerHTML = '<div class="pf-chp-card"><h2>This link was turned off</h2><p>Ask ' + U.esc(owner || 'the person who shared it') + ' to send a new one.</p></div>';
+      }
+    });
+  }
+
+  seed();
+  var host = {
+    load: function(){ return readJSON(KEY, null); },
+    save: function(S){ DS.setItem(KEY, JSON.stringify(S)); },
+    pets: pets,
+    ownerName: function(){ return 'Mom'; },
+    tokenGet: function(id){ return tokens[id] || null; },
+    tokenSet: function(id, t){ if(t) tokens[id] = t; else delete tokens[id]; },
+    linkFor: function(t){ return 'https://cleartrackapps.com/pet-care-planner/chores.html#t=' + t; },
+    canShare: function(){ return true; },
+    share: function(url, p){ C.toast('Demo: in Pawfolio Complete, this opens your phone\u2019s share sheet to send ' + p.name + ' the link. Nothing is sent from the demo.'); return Promise.resolve(); },
+    // Simulated sharing: links "connect" right away; nothing leaves this browser.
+    sync: function(S){
+      S.people.forEach(function(x){ if(x.link && x.link.status === 'on') x.link.synced = true; });
+      S.syncedRev = S.rev; S.undo = [];
+      S.log.forEach(function(e){ delete e.pending; });
+      S.lastSync = new Date().toISOString();
+      return Promise.resolve();
+    },
+    familyNote: '<strong>Demo:</strong> family links are simulated here. Tap <strong>See their page</strong> to open the page that person gets, check a chore off as them, then come back. In Pawfolio Complete, each person gets a real link to open on their own phone.',
+    preview: preview
+  };
+  function show(){ if(!ctrl) ctrl = C.mountOwner(root, host); else ctrl.reload(); ctrl.refresh(); }
+  var go = window.goToTab;
+  if(typeof go === 'function') window.goToTab = function(name){ var r = go.apply(this, arguments); if(name === 'pet-chores') show(); return r; };
+  var t = document.getElementById('tab-pet-chores'); if(t && t.classList.contains('active-tab')) show();
+})();
+</script>
+<style>
+.pf-chores-tag { display:inline-block; margin:0 0 12px; padding:3px 10px; border-radius:999px; background:#eef2ff; color:#4338ca; font-size:12.5px; font-weight:600; font-family:'Karla',sans-serif; }
+[data-theme="dark"] .pf-chores-tag { background:rgba(129,140,248,.16); color:#c7d2fe; }
+.pf-chores-preview { position:fixed; inset:0; z-index:10050; background:#f5f6fa; overflow-y:auto; padding-bottom:84px; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; }
+[data-theme="dark"] .pf-chores-preview { background:#0f1720; color:#e5e7eb; }
+.pf-chp-bar { position:sticky; top:0; z-index:2; display:flex; align-items:center; gap:10px; padding:10px 14px; background:#ecfdf5; border-bottom:1px solid #a7f3d0; color:#065f46; font-size:14px; }
+.pf-chp-bar span { flex:1; }
+.pf-chp-bar button { border:1px solid #6ee7b7; background:#fff; color:#065f46; border-radius:8px; padding:6px 14px; font-weight:600; font-size:14px; }
+[data-theme="dark"] .pf-chp-bar { background:#0d2b22; border-color:#14532d; color:#a7f3d0; }
+[data-theme="dark"] .pf-chp-bar button { background:#13302a; color:#a7f3d0; border-color:#166534; }
+.pf-chp-wrap { max-width:640px; margin:0 auto; padding:16px 14px; }
+.pf-chp-head h1 { font-size:22px; font-weight:700; margin:0 0 2px; }
+.pf-chp-sub, .pf-chp-date { margin:0; color:#64748b; font-size:14px; }
+.pf-chp-date { margin:2px 0 12px; }
+[data-theme="dark"] .pf-chp-sub, [data-theme="dark"] .pf-chp-date { color:#94a3b8; }
+.pf-chp-card { background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:22px 18px; margin-top:24px; text-align:center; }
+.pf-chp-card h2 { font-size:19px; font-weight:700; margin:0 0 6px; }
+.pf-chp-card p { margin:0; color:#64748b; }
+[data-theme="dark"] .pf-chp-card { background:#15202b; border-color:#2a3644; }
+.pf-chores-preview .pfc-bnav { z-index:3; }
+</style>
 <script src="intake-crypto.js"></script>
 <script>
 /* === Demo v3.16.0: local fake of the pawfolio-sitter-inbox server ===
