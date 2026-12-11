@@ -29,7 +29,7 @@
   <link rel="canonical" href="https://cleartrackapps.com/pet-care-planner-demo/">
   <link rel="manifest" href="./manifest.json">
   <meta name="theme-color" content="#5B5BD6">
-                          <meta name="app-version" content="3.33.0">
+                          <meta name="app-version" content="3.33.1">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Pawfolio">
@@ -8838,7 +8838,7 @@ window.PAWFOLIO_INTAKE_FN_URL = 'demo-offline:pawfolio-sitter-inbox';
     ov.className = 'pf-chores-preview';
     ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', p.name + '\u2019s link page');
     ov.innerHTML = '<div class="pf-chp-bar"><span><strong>Demo:</strong> the page ' + U.esc(p.name) + '\u2019s link opens</span><button type="button" data-close>Close</button></div>' +
-      '<div class="pf-chp-wrap"><header class="pf-chp-head"><h1></h1><p class="pf-chp-sub"></p><p class="pf-chp-date"></p></header><div class="pf-chp-app"></div></div>';
+      '<div class="pf-chp-wrap"><header class="pf-chp-head"><div class="pf-chp-row"><img src="./icon-192.png" alt="Pawfolio" width="52" height="52"><div><h1></h1><p class="pf-chp-date"></p></div></div><p class="pf-chp-sub"></p></header><div class="pf-chp-app"></div></div>';
     document.body.appendChild(ov); document.body.style.overflow = 'hidden';
     var app = ov.querySelector('.pf-chp-app'), m = null;
     function close(){ if(m) m.stop(); ov.remove(); document.body.style.overflow = ''; ctx.refresh(); }
@@ -8847,7 +8847,7 @@ window.PAWFOLIO_INTAKE_FN_URL = 'demo-offline:pawfolio-sitter-inbox';
       navParent: ov,
       onState: function(st){
         ov.querySelector('h1').textContent = C.petHeading(st.pets);
-        ov.querySelector('.pf-chp-sub').textContent = st.me.label + ' \u00b7 Shared by ' + st.owner + ' from Pawfolio';
+        ov.querySelector('.pf-chp-sub').textContent = st.me.label + '\u2019s list \u00b7 Shared by ' + st.owner + ' from Pawfolio';
         ov.querySelector('.pf-chp-date').textContent = new Date().toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
       },
       onOff: function(code, owner){
@@ -8896,9 +8896,13 @@ window.PAWFOLIO_INTAKE_FN_URL = 'demo-offline:pawfolio-sitter-inbox';
 [data-theme="dark"] .pf-chp-bar { background:#0d2b22; border-color:#14532d; color:#a7f3d0; }
 [data-theme="dark"] .pf-chp-bar button { background:#13302a; color:#a7f3d0; border-color:#166534; }
 .pf-chp-wrap { max-width:640px; margin:0 auto; padding:16px 14px; }
-.pf-chp-head h1 { font-size:22px; font-weight:700; margin:0 0 2px; }
+.pf-chp-row { display:flex; align-items:center; gap:14px; }
+.pf-chp-row img { width:52px; height:52px; border-radius:12px; box-shadow:0 1px 4px rgba(0,0,0,.2); flex:none; }
+.pf-chp-head h1 { font-size:22px; font-weight:700; margin:0; line-height:1.2; }
 .pf-chp-sub, .pf-chp-date { margin:0; color:#64748b; font-size:14px; }
-.pf-chp-date { margin:2px 0 12px; }
+.pf-chp-date { margin:3px 0 0; font-size:15px; }
+.pf-chp-sub { margin:12px 0 12px; padding-top:10px; border-top:1px solid #e2e8f0; }
+[data-theme="dark"] .pf-chp-sub { border-top-color:#2a3644; }
 [data-theme="dark"] .pf-chp-sub, [data-theme="dark"] .pf-chp-date { color:#94a3b8; }
 .pf-chp-card { background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:22px 18px; margin-top:24px; text-align:center; }
 .pf-chp-card h2 { font-size:19px; font-weight:700; margin:0 0 6px; }
