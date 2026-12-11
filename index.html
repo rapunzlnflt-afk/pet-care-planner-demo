@@ -29,7 +29,7 @@
   <link rel="canonical" href="https://cleartrackapps.com/pet-care-planner-demo/">
   <link rel="manifest" href="./manifest.json">
   <meta name="theme-color" content="#5B5BD6">
-                          <meta name="app-version" content="3.32.0">
+                          <meta name="app-version" content="3.33.0">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Pawfolio">
@@ -926,7 +926,7 @@ body.pf-ho-lock{overflow:hidden;}
      <button class="sidebar-item" data-tab="timeline">Timeline</button>
      <button class="sidebar-item" data-tab="vaccinations">Vaccinations</button>
      <button class="sidebar-item" data-tab="medications">Medications</button>
-     <button class="sidebar-item" data-tab="pet-chores">Pet Chores</button>
+     <button class="sidebar-item" data-tab="pet-chores">To-Do List</button>
      <button class="sidebar-item" data-tab="weight-tracker">Weight Tracker</button>
      <button class="sidebar-item" data-tab="expenses">Expense Tracker</button>
      <button class="sidebar-item" data-tab="pet-sitter">Pet Sitter Info</button>
@@ -1631,7 +1631,7 @@ body.pf-ho-lock{overflow:hidden;}
 
     <!-- PET CHORES TAB (demo v3.32.0, mirrors app v3.62.0; family links simulated) -->
     <section id="tab-pet-chores" class="tab-content">
-     <h2 class="font-heading text-2xl font-bold text-primary mb-2">Pet Chores</h2>
+     <h2 class="font-heading text-2xl font-bold text-primary mb-2">To-Do List</h2>
      <span class="pf-chores-tag">Part of Pawfolio Complete</span>
      <div id="pf-chores-root"></div>
     </section>
@@ -8753,15 +8753,17 @@ try {
    this URL makes it fail on the spot instead of reaching the live server. */
 window.PAWFOLIO_INTAKE_FN_URL = 'demo-offline:pawfolio-sitter-inbox';
 </script>
-<script src="chores-core.js"></script>
+<script src="chores-core.js?v=3.33.0"></script>
 <script>
-/* === Demo v3.32.0 (mirrors app v3.62.0) — Pet Chores ===
-   Same owner screen as the app (chores-core.js, byte-identical copy). Pet Chores is
+/* === Demo v3.32.0 (mirrors app v3.62.0) — Pet Chores; v3.33.0 (app v3.63.0) — To-Do List ===
+   v3.33.0: renamed To-Do List, Skip with a reason, 7-day day-by-day Activity; the
+   sample week has a few skips with different reasons and a couple of missed.
+   Same owner screen as the app (chores-core.js, byte-identical copy). The To-Do List is
    part of Pawfolio Complete in the app; the demo shows it so people can try it.
    Family links are simulated: nothing goes to Supabase. Chores live in demo storage
    (DS key pawfolioChores) and reset on refresh like all demo data. Link secrets are
    kept in memory only. "See their page" opens the family link page right here, run
-   against the same chores with the app's rules (check-off only, one tap per
+   against the same chores with the app's rules (check-off or skip only, one tap per
    check-off, undo your own within 5 minutes, turned-off links stop working). */
 (function(){
   'use strict';
@@ -8796,7 +8798,17 @@ window.PAWFOLIO_INTAKE_FN_URL = 'demo-offline:pawfolio-sitter-inbox';
       { id: 'cbrush', name: 'Brush Bella', icon: '🪥', petId: 1001, petName: 'Bella', freq: 'every', everyN: 3, start: U.addDays(today, -6), who: 'pmom' },
       { id: 'cbeds', name: 'Wash pet beds', icon: '🛏️', petId: 'all', freq: 'weekly', weekday: new Date(U.addDays(today, 2) + 'T12:00:00Z').getUTCDay(), who: 'pmom' }
     ];
+    chores.forEach(function(c){ c.trackFrom = U.addDays(today, -6); });
     var by = { pava: 'Ava', pdad: 'Dad', pleo: 'Leo', pmom: 'Mom' }, rot = ['pava', 'pdad', 'pmom', 'pleo'];
+    // A few skips with different reasons: 'days back|chore|time' -> [who, reason, note]
+    var skips = {
+      '0|cwalk|0': ['pdad', 'weather'],
+      '1|cwalk|0': ['pdad', 'weather'],
+      '2|cfeedm|1': ['pava', 'sick'],
+      '3|clitter|0': ['pleo', 'other', 'Out of litter, picking some up'],
+      '4|cwalk|1': ['pmom', 'vet'],
+      '5|cwalk|0': ['pdad', 'away']
+    };
     var log = [], n = 0, nowMin = new Date().getHours() * 60 + new Date().getMinutes();
     for(var back = 6; back >= 0; back--){
       var day = U.addDays(today, -back);
@@ -8806,10 +8818,13 @@ window.PAWFOLIO_INTAKE_FN_URL = 'demo-offline:pawfolio-sitter-inbox';
         slots.forEach(function(s, i){
           var hm = s.time.split(':'), m = +hm[0] * 60 + +hm[1];
           if(back === 0 && (m > nowMin - 70 || c.id === 'cwalk' && i === 1)) return;  // leave one overdue today
-          if(back > 0 && (n % 9) === 4){ n++; return; }                                 // a few missed days
-          var who = c.who === 'any' ? rot[n % 4] : (n % 7 === 3 ? rot[(n + 1) % 4] : c.who);
+          var sk = skips[back + '|' + c.id + '|' + i];
+          if(!sk && back > 0 && (n % 17) === 8){ n++; return; }                       // a couple of missed
+          var who = sk ? sk[0] : c.who === 'any' ? rot[n % 4] : (n % 7 === 3 ? rot[(n + 1) % 4] : c.who);
           var d = new Date(day + 'T00:00:00'); d.setMinutes(m + 3 + (n * 7) % 25);
-          log.push({ id: 'seed' + (n++), choreId: c.id, slot: i, day: day, by: who, name: by[who], at: d.getTime() });
+          var e = { id: 'seed' + (n++), choreId: c.id, slot: i, day: day, by: who, name: by[who], at: d.getTime() };
+          if(sk){ e.status = 'skipped'; e.reason = sk[1]; if(sk[2]) e.note = sk[2]; e.at -= 20 * 60000; }
+          log.push(e);
         });
       });
     }
@@ -8831,8 +8846,8 @@ window.PAWFOLIO_INTAKE_FN_URL = 'demo-offline:pawfolio-sitter-inbox';
     m = C.mountMember(app, C.simulateMember(ctx, p.id), {
       navParent: ov,
       onState: function(st){
-        ov.querySelector('h1').textContent = st.me.label + '\u2019s pet chores';
-        ov.querySelector('.pf-chp-sub').textContent = 'Shared by ' + st.owner + ' from Pawfolio' + (st.pets.length ? ' \u00b7 ' + U.andList(st.pets) : '');
+        ov.querySelector('h1').textContent = C.petHeading(st.pets);
+        ov.querySelector('.pf-chp-sub').textContent = st.me.label + ' \u00b7 Shared by ' + st.owner + ' from Pawfolio';
         ov.querySelector('.pf-chp-date').textContent = new Date().toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
       },
       onOff: function(code, owner){
