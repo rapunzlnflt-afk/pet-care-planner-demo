@@ -1,6 +1,6 @@
 # Pawfolio — Demo
 
-The cut-down demo of Pawfolio, linked from the Etsy listing so prospective buyers can try it before purchase.
+The cut-down demo of Pawfolio, linked from the CleartrackApps storefront so people can try Pawfolio in the browser with sample pets.
 
 **Live demo URL:** https://cleartrackapps.com/pet-care-planner-demo/
 **Full app repo:** https://github.com/rapunzlnflt-afk/pet-care-planner
@@ -16,8 +16,8 @@ The full Pawfolio app lives in a separate repo (`pet-care-planner`). The two are
 These differentiate the demo from the paid full version:
 
 - `DEMO_MODE = true` flag at the top of the inline script
-- Green demo banner at the top with "Get the Full Version →" CTA linking to Etsy
-- `localStorage.clear()` runs on every page load (data resets on refresh)
+- Green demo banner at the top with "Get Pawfolio free →" CTA linking to the Pawfolio app page (`cleartrackapps.com/pet-care-planner/`)
+- `DS.clear()` runs on every page load, so data resets on refresh. It removes only keys with the `pawfolioDemo:` prefix. The paid app shares this origin, so never call `localStorage.clear()` here
 - **Export** button disabled
 - **Import** button replaced with a disabled label (and the JS listener uses `?.addEventListener` so it doesn't crash on the missing input)
 - **Check for updates** button disabled
@@ -54,7 +54,7 @@ These differentiate the demo from the paid full version:
 
 ## Releasing a new demo version
 
-1. Bump `<meta name="app-version" content="X.X.X">` (line 9)
+1. Bump `<meta name="app-version" content="X.X.X">` near the top of `index.html`
 2. Make your changes — keep all the restrictions above intact
 3. Commit to `main`
 
