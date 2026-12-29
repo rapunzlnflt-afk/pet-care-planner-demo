@@ -1,0 +1,18 @@
+{
+  "id": "/pet-care-planner-demo/",
+  "name": "Pawfolio Demo",
+  "short_name": "Pawfolio Demo",
+  "description": "Try Pawfolio in your browser with sample pets. Demo data resets on refresh.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "lang": "en-US",
+  "dir": "ltr",
+  "background_color": "#f0f4ff",
+  "theme_color": "#5B5BD6",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
