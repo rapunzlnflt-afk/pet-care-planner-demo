@@ -29,7 +29,7 @@
   <link rel="canonical" href="https://cleartrackapps.com/pet-care-planner-demo/">
   <link rel="manifest" href="./manifest.json">
   <meta name="theme-color" content="#5B5BD6">
-                          <meta name="app-version" content="3.33.2">
+                          <meta name="app-version" content="3.34.0">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Pawfolio">
@@ -283,6 +283,9 @@
     #pf-dose-sheet .pf-dose-btns button { width: auto; flex: 1 1 0; }
     #pf-dose-sheet .pf-dose-skip { color: #1f2937; border-color: #d1d5db; background: #fff; }
     #pf-dose-sheet .pf-due-row .pf-dose-status { font-size: 15px; }
+    #pf-dose-sheet .pf-due-foot { display: flex; gap: 8px; margin-top: 4px; }
+    #pf-dose-sheet .pf-due-foot .pf-dose-link { flex: 1 1 0; min-height: 44px; color: #4b5563; }
+    .pf-dose-toast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); background: #1f2937; color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 14px; font-weight: 600; z-index: 10003; width: max-content; max-width: calc(100% - 32px); text-align: center; }
     #pf-dose-sheet .pf-due-other { width: auto; margin-top: 8px; background: none; border: none; padding: 4px 0; font-size: 14px; font-weight: 700; color: #4338ca; text-decoration: underline; text-underline-offset: 3px; }
     #pf-dose-sheet input[type="date"] { display: block; width: 100%; box-sizing: border-box; margin-top: 6px; padding: 12px; font-size: 18px; border: 1px solid #d1d5db; border-radius: 12px; background: #fff; color: #1f2937; }
     .pf-dose-early { display: inline-block; margin-top: 6px; background: none; border: none; padding: 4px 0; font-family: 'Karla', sans-serif; font-size: 14px; font-weight: 700; color: #4338ca; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
@@ -3440,8 +3443,19 @@ body.pf-ho-lock{overflow:hidden;}
         (late ? '<button type="button" class="pf-due-other" data-at>Given at a different time</button>' : '') + '</div></div>';
     }).join('');
     const ov = openSheet(`<h2 id="pf-dose-title">${list.length === 1 ? (anyMed ? 'Dose due' : 'Serving due') : list.length + ' doses due'}</h2>` + rows +
-      '<button type="button" class="pf-dose-secondary" data-meds>Open Medications</button>' +
-      '<button type="button" class="pf-dose-link" data-close>Not now</button>', 'pf-due-card');
+      '<button type="button" class="pf-dose-secondary" data-snooze>Got it, remind me later</button>' +
+      '<div class="pf-due-foot"><button type="button" class="pf-dose-link" data-meds>Open Medications</button>' +
+      '<button type="button" class="pf-dose-link" data-close>Not now</button></div>', 'pf-due-card');
+    // Mirrors app v3.64.0. The demo sends no phone reminders, so it says what the app would do.
+    ov.querySelector('[data-snooze]').onclick = () => {
+      closeDoseSheet();
+      document.querySelectorAll('.pf-next-toast, .pf-dose-toast').forEach(t => t.remove());
+      const t = document.createElement('div');
+      t.className = 'pf-dose-toast'; t.setAttribute('role', 'status');
+      t.style.bottom = '136px';   // clear of the demo's bottom bar
+      t.textContent = 'In the app, your phone would remind you again ' + when(new Date(Date.now() + 30 * 60000)) + '.';
+      document.body.appendChild(t); setTimeout(() => t.remove(), 4000);
+    };
     ov.querySelector('[data-meds]').onclick = () => { closeDoseSheet(); if(typeof window.goToTab === 'function') window.goToTab('medications'); };
     let left = list.length;
     list.forEach((x, i) => {
@@ -3453,7 +3467,8 @@ body.pf-ho-lock{overflow:hidden;}
         const e = x.st.events.find(ev => ev.id === doseId) || x.st.events[0];
         btns.outerHTML = `<p class="pf-dose-status" style="margin-top:6px;">${res === 'missed' ? 'Not recorded in time' : taken ? '\u2713 Given ' + clock(e.taken) : 'Skipped'}</p>`;
         if(!--left) {
-          ov.querySelector('[data-meds]').insertAdjacentHTML('beforebegin', '<p class="pf-dose-muted">Undo is on the Medications page for 5 minutes.</p>');
+          ov.querySelector('[data-snooze]').remove();
+          ov.querySelector('.pf-due-foot').insertAdjacentHTML('beforebegin', '<p class="pf-dose-muted">Undo is on the Medications page for 5 minutes.</p>');
           ov.querySelector('[data-close]').textContent = 'Done';
         }
       };
