@@ -283,6 +283,8 @@
     #pf-dose-sheet .pf-dose-btns button { width: auto; flex: 1 1 0; }
     #pf-dose-sheet .pf-dose-skip { color: #1f2937; border-color: #d1d5db; background: #fff; }
     #pf-dose-sheet .pf-due-row .pf-dose-status { font-size: 15px; }
+  .pf-dose-toast.pf-remind-toast { background: #5B5BD6; border: 2px solid #fff; border-radius: 16px; padding: 16px 20px; font-size: 18px; line-height: 1.35; font-weight: 700; box-shadow: 0 8px 28px rgba(31,41,55,0.4); width: calc(100% - 32px); max-width: 420px; box-sizing: border-box; }
+  .pf-remind-toast span { display: block; font-size: 15px; font-weight: 600; margin-top: 3px; }
     #pf-dose-sheet .pf-due-foot { display: flex; gap: 8px; margin-top: 4px; }
     #pf-dose-sheet .pf-due-foot .pf-dose-link { flex: 1 1 0; min-height: 44px; color: #4b5563; }
     .pf-dose-toast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); background: #1f2937; color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 14px; font-weight: 600; z-index: 10003; width: max-content; max-width: calc(100% - 32px); text-align: center; }
@@ -3451,10 +3453,10 @@ body.pf-ho-lock{overflow:hidden;}
       closeDoseSheet();
       document.querySelectorAll('.pf-next-toast, .pf-dose-toast').forEach(t => t.remove());
       const t = document.createElement('div');
-      t.className = 'pf-dose-toast'; t.setAttribute('role', 'status');
+      t.className = 'pf-dose-toast pf-remind-toast'; t.setAttribute('role', 'status');
       t.style.bottom = '136px';   // clear of the demo's bottom bar
-      t.textContent = 'In the app, your phone would remind you again ' + when(new Date(Date.now() + 30 * 60000)) + '.';
-      document.body.appendChild(t); setTimeout(() => t.remove(), 4000);
+      t.innerHTML = 'Next reminder ' + esc(when(new Date(Date.now() + 30 * 60000))) + '<span>In the app, if it isn\u2019t recorded by then</span>';
+      document.body.appendChild(t); setTimeout(() => t.remove(), 6000);
     };
     ov.querySelector('[data-meds]').onclick = () => { closeDoseSheet(); if(typeof window.goToTab === 'function') window.goToTab('medications'); };
     let left = list.length;
