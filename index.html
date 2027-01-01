@@ -283,8 +283,11 @@
     #pf-dose-sheet .pf-dose-btns button { width: auto; flex: 1 1 0; }
     #pf-dose-sheet .pf-dose-skip { color: #1f2937; border-color: #d1d5db; background: #fff; }
     #pf-dose-sheet .pf-due-row .pf-dose-status { font-size: 15px; }
-  .pf-dose-toast.pf-remind-toast { background: #FFC93C; color: #1f2937; border: 3px solid #1f2937; border-radius: 16px; padding: 16px 20px; font-size: 18px; line-height: 1.35; font-weight: 700; box-shadow: 0 8px 28px rgba(31,41,55,0.4); width: calc(100% - 32px); max-width: 420px; box-sizing: border-box; }
-  .pf-remind-toast span { display: block; font-size: 15px; font-weight: 600; margin-top: 3px; }
+  .pf-dose-toast.pf-remind-toast { top: 50%; bottom: auto; transform: translate(-50%, -50%); background: #5B5BD6; color: #fff; border: 3px solid #fff; border-radius: 20px; padding: 26px 18px; font-size: 20px; line-height: 1.3; font-weight: 700; box-shadow: 0 0 0 200vmax rgba(0,0,0,0.55); width: calc(100% - 48px); max-width: 380px; box-sizing: border-box; cursor: pointer; animation: pfRemindPunch 0.45s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+  @keyframes pfRemindPunch { 0% { opacity: 0; transform: translate(-50%, -50%) scale(0.4); } 60% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); } 100% { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
+  @media (prefers-reduced-motion: reduce) { .pf-dose-toast.pf-remind-toast { animation: none; } }
+  .pf-remind-toast b { display: block; font-size: min(27px, 6.8vw); font-weight: 800; line-height: 1.2; white-space: nowrap; }
+  .pf-remind-toast span { display: block; font-size: 16px; font-weight: 600; margin-top: 6px; }
     #pf-dose-sheet .pf-due-foot { display: flex; gap: 8px; margin-top: 4px; }
     #pf-dose-sheet .pf-due-foot .pf-dose-link { flex: 1 1 0; min-height: 44px; color: #4b5563; }
     .pf-dose-toast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); background: #1f2937; color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 14px; font-weight: 600; z-index: 10003; width: max-content; max-width: calc(100% - 32px); text-align: center; }
@@ -3454,8 +3457,8 @@ body.pf-ho-lock{overflow:hidden;}
       document.querySelectorAll('.pf-next-toast, .pf-dose-toast').forEach(t => t.remove());
       const t = document.createElement('div');
       t.className = 'pf-dose-toast pf-remind-toast'; t.setAttribute('role', 'status');
-      t.style.bottom = '136px';   // clear of the demo's bottom bar
-      t.innerHTML = 'Next reminder ' + esc(when(new Date(Date.now() + 30 * 60000))) + '<span>In the app, if it isn\u2019t recorded by then</span>';
+      t.innerHTML = 'Next reminder <b>' + esc(when(new Date(Date.now() + 30 * 60000))) + '</b><span>In the app, if it isn\u2019t recorded by then</span>';
+      t.onclick = () => t.remove();
       document.body.appendChild(t); setTimeout(() => t.remove(), 6000);
     };
     ov.querySelector('[data-meds]').onclick = () => { closeDoseSheet(); if(typeof window.goToTab === 'function') window.goToTab('medications'); };
